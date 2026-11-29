@@ -38,8 +38,10 @@ unlink(DIR_PARQUET, recursive = TRUE)
 dir.create(DIR_PARQUET, recursive = TRUE, showWarnings = FALSE)
 
 con <- connect_duckdb()
-on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-
+# NOTE: do not use on.exit() here. These scripts are run with source(), and at
+# the top level of a sourced file on.exit() fires as soon as that expression is
+# evaluated, closing the connection immediately ("Invalid connection" later).
+# Inside a function (see load_panel in utils.R) on.exit is fine.
 mem_before <- gc()[, 2]
 run_sql_file(con, file.path(DIR_SQL, "01_ingest.sql"),
              list(RAW_CSV = RAW_CSV, PARQUET_DIR = DIR_PARQUET))
@@ -62,3 +64,5 @@ message(sprintf("CSV: %.0f MB -> Parquet: %.0f MB (%.0f%% of original)",
 message(sprintf("R memory change during ingest: %.1f MB", sum(mem_after - mem_before)))
 write.csv(data.frame(csv_mb = csv_mb, parquet_mb = parquet_mb),
           file.path(DIR_TAB, "storage_size.csv"), row.names = FALSE)
+
+DBI::dbDisconnect(con, shutdown = TRUE)

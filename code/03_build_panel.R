@@ -11,8 +11,10 @@ source("code/utils.R")
 load_packages(c("DBI", "duckdb"))
 
 con <- connect_duckdb()
-on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-
+# NOTE: do not use on.exit() here. These scripts are run with source(), and at
+# the top level of a sourced file on.exit() fires as soon as that expression is
+# evaluated, closing the connection immediately ("Invalid connection" later).
+# Inside a function (see load_panel in utils.R) on.exit is fine.
 # the 'complaints' view from 02_ingest_parquet.R lives in the DuckDB file
 stopifnot("Run 02_ingest_parquet.R first." =
             "complaints" %in% DBI::dbListTables(con))
@@ -39,3 +41,5 @@ events_by_year <- DBI::dbGetQuery(con, sprintf("
   GROUP BY year ORDER BY year;", PANEL_PARQUET))
 print(events_by_year)
 write.csv(events_by_year, file.path(DIR_TAB, "panel_events_by_year.csv"), row.names = FALSE)
+
+DBI::dbDisconnect(con, shutdown = TRUE)
