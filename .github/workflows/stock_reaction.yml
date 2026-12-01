@@ -1,0 +1,37 @@
+name: stock-reaction (exploratory)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [explore/stock-reaction]
+    paths:
+      - "explore/stock_reaction/*.py"
+      - "explore/stock_reaction/ticker_map.csv"
+      - ".github/workflows/stock_reaction.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: explore/stock_reaction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install yfinance pandas numpy statsmodels matplotlib tabulate
+      - name: Download prices (Yahoo Finance)
+        run: python fetch_prices.py
+      - name: Event study
+        run: python analyze.py
+      - name: Commit results back to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add data/returns_monthly.csv data/ticker_coverage.csv results
+          git commit -m "stock-reaction: results from run ${{ github.run_number }}" || echo "nothing to commit"
+          git push
