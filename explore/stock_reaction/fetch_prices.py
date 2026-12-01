@@ -19,6 +19,19 @@ print(f"Downloading {len(tickers)} tickers from Yahoo Finance ...")
 px = yf.download(tickers, start=START, interval="1d", auto_adjust=True,
                  progress=False, group_by="column", threads=True)["Close"]
 
+# retry tickers the bulk call missed (Yahoo sometimes drops a few under load)
+import time
+for tk in [t for t in tickers if t not in px.columns or px[t].dropna().empty]:
+    for attempt in range(3):
+        h = yf.Ticker(tk).history(start=START, interval="1d", auto_adjust=True)
+        if not h.empty:
+            px[tk] = h["Close"].tz_localize(None).reindex(px.index.tz_localize(None) if px.index.tz else px.index)
+            print(f"  retry ok: {tk}")
+            break
+        time.sleep(3)
+    else:
+        print(f"  no data: {tk} (delisted or renamed)")
+
 # month-end price -> monthly simple return
 month_end = px.resample("ME").last()
 rets = month_end.pct_change(fill_method=None)
