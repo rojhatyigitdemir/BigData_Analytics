@@ -38,6 +38,9 @@ train <- panel[has_outcome == TRUE & month <= as.Date(PARAMS$TRAIN_END)]
 valid <- panel[has_outcome == TRUE & month >= as.Date(PARAMS$VALID_START) &
                  month < as.Date(PARAMS$TEST_START)]
 test  <- panel[has_outcome == TRUE & month >= as.Date(PARAMS$TEST_START)]
+# keep only product levels that occur in training (else predict() fails on
+# "new levels"); firms first seen after training are handled in align_levels()
+train[, main_product := droplevels(main_product)]
 
 split_info <- data.table(set = c("train", "valid", "test"),
                          rows = c(nrow(train), nrow(valid), nrow(test)),
@@ -120,8 +123,11 @@ print(metrics[, lapply(.SD, function(x) if (is.numeric(x)) round(x, 3) else x)])
 
 # --- Figure: precision@K on the test period -------------------------------------
 pt <- metrics[set == "test"]
-pt[, model := factor(model, levels = names(score_cols))]
 pt[, is_baseline := grepl("baseline", model)]
+model_labels <- c(Volume_baseline = "Most complaints\n(today's practice)",
+                  Rate_baseline   = "Highest late rate\nnow",
+                  Logit = "Logit", Lasso = "Lasso", Random_forest = "Random forest")
+pt[, model := factor(model_labels[model], levels = model_labels)]
 p <- ggplot(pt, aes(model, precision_at_k, fill = is_baseline)) +
   geom_col(width = 0.65) +
   geom_hline(aes(yintercept = base_rate), linetype = "dashed", colour = "grey40") +
@@ -129,7 +135,7 @@ p <- ggplot(pt, aes(model, precision_at_k, fill = is_baseline)) +
   scale_fill_manual(values = c(`TRUE` = "grey65", `FALSE` = "#C0392B"), guide = "none") +
   scale_y_continuous(labels = percent_format(accuracy = 1), expand = expansion(mult = c(0, 0.15))) +
   labs(title = sprintf("Of the %d firms flagged each month, how many really deteriorate?", PARAMS$WATCHLIST_K),
-       subtitle = "Test period (never seen in training). Dashed line = share expected from a random pick",
+       subtitle = "Test period, never seen in training. Grey = simple rules, red = our models. Dashed line = random pick",
        x = NULL, y = sprintf("Precision@%d", PARAMS$WATCHLIST_K))
 ggsave(file.path(DIR_FIG, "fig4_rq2_precision_at_k.png"), p, width = 9, height = 4.8, dpi = 300, bg = "white")
 
@@ -187,12 +193,18 @@ print(ranking_cmp[, lapply(.SD, function(x) if (is.numeric(x)) round(x, 3) else 
 
 # --- The application: latest monthly watchlist --------------------------------
 # Rows in the most recent month have no outcome yet; this is what a supervisor
-# would receive today. Both rankings are shown so the choice stays visible.
+# would receive today. Default ranking: risk among firms with at least
+# WATCHLIST_MIN_N complaints in the last 3 months. On the real data it catches
+# the largest share of extra late responses with almost the precision of plain
+# risk; ranking by risk x volume only picks the credit bureaus (see
+# watchlist_ranking_comparison.csv). All three ranks are kept for transparency.
 latest <- add_rankings(score_all(align_levels(panel[month == max(month)])))
-latest[, `:=`(rank_by_excess = frank(-excess, ties.method = "first"),
-              rank_by_risk   = frank(-risk,   ties.method = "first"))]
-watchlist <- latest[order(rank_by_excess)][
-  , .(rank_by_excess, rank_by_risk, company, month,
+latest[, `:=`(rank        = frank(-fcoalesce(risk_minvol, -Inf), ties.method = "first"),
+              rank_by_risk   = frank(-risk,   ties.method = "first"),
+              rank_by_excess = frank(-excess, ties.method = "first"))]
+latest[is.na(risk_minvol), rank := NA_integer_]
+watchlist <- latest[order(rank, rank_by_risk)][
+  , .(rank, rank_by_risk, rank_by_excess, company, month,
       risk                 = round(risk, 3),
       expected_extra_late  = round(excess, 1),
       n_last3,

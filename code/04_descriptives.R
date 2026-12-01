@@ -24,6 +24,7 @@ fwrite(by_year, file.path(DIR_TAB, "events_by_year.csv"))
 
 p1 <- ggplot(by_year, aes(year, event_rate)) +
   geom_col(fill = "#2C7FB8", width = 0.7) +
+  scale_x_continuous(breaks = by_year$year) +
   geom_text(aes(label = events), vjust = -0.4, size = 3.2) +
   scale_y_continuous(labels = percent_format(accuracy = 0.1),
                      expand = expansion(mult = c(0, 0.15))) +

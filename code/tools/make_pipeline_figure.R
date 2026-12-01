@@ -21,10 +21,15 @@ fmt <- function(x, digits = 0) {
 size   <- read_if("storage_size.csv")
 byyear <- read_if("complaints_by_year.csv")
 panel  <- read_if("panel_summary.csv")
+imp    <- read_if("rq2_rf_importance.csv")
+tim    <- read_if("timings.csv")
+ingest_s <- if (!is.null(tim) && any(tim$step == "01_ingest.sql"))
+  tim[step == "01_ingest.sql", last(seconds)] else NA
+n_feat <- if (!is.null(imp)) nrow(imp) else NA
 
 n_complaints <- if (!is.null(byyear)) sum(byyear$n) else NA_real_
-csv_gb       <- if (!is.null(size)) size$csv_mb / 1024 else NA_real_
-pq_gb        <- if (!is.null(size)) size$parquet_mb / 1024 else NA_real_
+csv_gb       <- if (!is.null(size)) size$csv_mb / 1000 else NA_real_   # decimal GB, as file managers show
+pq_mb        <- if (!is.null(size)) size$parquet_mb else NA_real_
 yr_from      <- if (!is.null(byyear)) min(byyear$year) else NA
 yr_to        <- if (!is.null(byyear)) max(byyear$year) else NA
 
@@ -34,12 +39,12 @@ boxes <- data.table(
   body = c(
     sprintf("%s complaints\n%s GB, one row each\n%s-%s",
             fmt(n_complaints), fmt(csv_gb, 1), yr_from, yr_to),
-    sprintf("%s GB (%s%% of the CSV)\ncolumnar, compressed\nqueries skip whole years",
-            fmt(pq_gb, 1), fmt(100 * pq_gb / csv_gb)),
+    sprintf("%s MB (%s%% of the CSV)\nbuilt in %s seconds\ncolumnar, compressed",
+            fmt(pq_mb), fmt(100 * pq_mb / (csv_gb * 1000), 1), fmt(ingest_s)),
     sprintf("%s rows, %s firms\none row = firm x month\n%s warning signals",
             fmt(if (!is.null(panel)) panel$rows else NA),
-            fmt(if (!is.null(panel)) panel$firms else NA), 10),
-    sprintf("%d firms per month\nranked by expected\nextra late responses", PARAMS$WATCHLIST_K)),
+            fmt(if (!is.null(panel)) panel$firms else NA), fmt(n_feat)),
+    sprintf("%d firms per month\nranked by risk\n(firms with %d+ complaints)", PARAMS$WATCHLIST_K, PARAMS$WATCHLIST_MIN_N)),
   tool = c("downloaded once", "DuckDB, streamed",
            "SQL window functions", "logit / lasso / random forest"))
 
@@ -57,7 +62,7 @@ p <- ggplot() +
   geom_text(data = boxes, aes(x, 0.845, label = tool),
             size = 2.8, colour = "grey40", fontface = "italic") +
   coord_cartesian(xlim = c(0.5, 4.5), ylim = c(0.70, 1.32)) +
-  labs(title = "From 5 GB of complaints to a list a supervisor can act on",
+  labs(title = sprintf("From %s GB of complaints to a list a supervisor can act on", fmt(csv_gb, 1)),
        subtitle = "R never holds the raw data in memory: every reduction happens in SQL, close to the data") +
   theme_void(base_size = 12) +
   theme(plot.title = element_text(face = "bold", hjust = 0, size = 13),

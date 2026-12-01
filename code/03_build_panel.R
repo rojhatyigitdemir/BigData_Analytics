@@ -22,6 +22,18 @@ stopifnot("Run 02_ingest_parquet.R first." =
 run_sql_file(con, file.path(DIR_SQL, "02_firm_month_panel.sql"),
              c(list(PANEL_PARQUET = PANEL_PARQUET), PARAMS))
 
+# --- Check: the firm x month grid has no missing calendar months ---------------
+# The rolling windows use ROWS BETWEEN; that equals calendar months only because
+# step 7 of the SQL builds a dense grid (every firm, every month, zeros filled).
+# This makes the assumption explicit and stops the run if it ever breaks.
+gaps <- DBI::dbGetQuery(con, "
+  SELECT COUNT(*) AS firms_with_gaps FROM (
+    SELECT company, COUNT(*) AS n, MIN(month) AS a, MAX(month) AS b
+    FROM dense GROUP BY company)
+  WHERE n <> date_diff('month', a, b) + 1;")$firms_with_gaps
+stopifnot("Firm-month grid has missing months; rolling windows would be wrong." = gaps == 0)
+message("Grid check: every firm has every calendar month between its first and last month.")
+
 # --- Panel summary -------------------------------------------------------------
 smry <- DBI::dbGetQuery(con, sprintf("
   SELECT COUNT(*)                                   AS rows,

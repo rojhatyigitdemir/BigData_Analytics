@@ -84,6 +84,10 @@ Rscript code/run_all.R
 
 If you already have `complaints.csv`, put it in `data/raw/` and the download is skipped.
 
+**Benchmark (optional, slow):** `Rscript code/07_benchmark.R` loads the same CSV
+into SQLite and into Parquet and times three queries on each. Needs the extra
+packages RSQLite, readr and bench.
+
 **2b. Synthetic data** (no download, about 1 minute): a generated file with the
 same columns and planted H1–H4 mechanisms, so the pipeline can be checked from a
 clean checkout.
