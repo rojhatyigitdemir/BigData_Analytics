@@ -1,26 +1,26 @@
 # Stock reaction to timely-response deterioration (exploratory)
 
-Listed firm-months with returns: 7,627; stocks: 100; deterioration onsets: 82.
+Listed firm-months with returns: 7,722; stocks: 102; deterioration onsets: 86.
 
 ## Abnormal return (vs SPY), onsets vs normal months, month fixed effects, SE clustered by stock
 
 | sample | window | onsets | mean onsets | median onsets | % negative | mean normal | diff (FE) | p |
 |---|---|---|---|---|---|---|---|---|
-| all listed | pre | 81 | -1.2% | -0.7% | 52% | +0.1% | -1.5% | 0.593 |
-| all listed | during | 82 | -4.0% | -2.6% | 57% | +0.1% | -4.2% | 0.126 |
-| all listed | post | 79 | -2.7% | -2.8% | 59% | -0.0% | -2.2% | 0.405 |
-| direct listing only | pre | 55 | +0.2% | +1.5% | 48% | +0.6% | -0.6% | 0.887 |
-| direct listing only | during | 56 | -3.7% | -0.6% | 52% | +0.5% | -4.6% | 0.220 |
-| direct listing only | post | 53 | -0.5% | -3.5% | 57% | +0.4% | -0.6% | 0.866 |
+| all listed | pre | 85 | -1.5% | -0.7% | 52% | +0.2% | -1.5% | 0.561 |
+| all listed | during | 86 | -4.2% | -1.9% | 56% | +0.1% | -4.4% | 0.087 |
+| all listed | post | 83 | -2.6% | -2.1% | 57% | +0.0% | -2.2% | 0.378 |
+| direct listing only | pre | 59 | -0.3% | +1.5% | 48% | +0.7% | -0.6% | 0.861 |
+| direct listing only | during | 60 | -3.9% | +0.3% | 50% | +0.6% | -5.1% | 0.148 |
+| direct listing only | post | 57 | -0.4% | -3.3% | 55% | +0.4% | -0.8% | 0.815 |
 
 Robustness vs XLF (financials ETF) is in car_onsets_vs_normal.csv.
 
 ## Size of the jump (continuous)
 
-- SPY, all listed: -0.7% abnormal return per +10 pt jump in the untimely rate (p = 0.529, n = 7,627)
-- SPY, direct listing only: -0.8% abnormal return per +10 pt jump in the untimely rate (p = 0.527, n = 5,669)
-- XLF, all listed: -0.7% abnormal return per +10 pt jump in the untimely rate (p = 0.529, n = 7,627)
-- XLF, direct listing only: -0.8% abnormal return per +10 pt jump in the untimely rate (p = 0.527, n = 5,669)
+- SPY, all listed: -1.3% abnormal return per +10 pt jump in the untimely rate (p = 0.237, n = 7,722)
+- SPY, direct listing only: -1.5% abnormal return per +10 pt jump in the untimely rate (p = 0.218, n = 5,764)
+- XLF, all listed: -1.3% abnormal return per +10 pt jump in the untimely rate (p = 0.237, n = 7,722)
+- XLF, direct listing only: -1.5% abnormal return per +10 pt jump in the untimely rate (p = 0.218, n = 5,764)
 
 ## Worst and best onsets (during window)
 
@@ -31,9 +31,9 @@ Robustness vs XLF (financials ETF) is in car_onsets_vs_normal.csv.
 | OPORTUN FINANCIAL CORPORATION        | OPRT     | direct | 2020-02-01 00:00:00 |         0.020 |        0.083 |     0.057 |       -0.549 |      0.188 |
 | LD Holdings Group, LLC               | LDI      | direct | 2023-07-01 00:00:00 |         0.008 |        0.074 |     0.165 |       -0.516 |      1.118 |
 | LD Holdings Group, LLC               | LDI      | direct | 2026-04-01 00:00:00 |         0.006 |        0.062 |    -0.320 |       -0.459 |     -0.446 |
+| Lending Club Corp                    | HAPN     | direct | 2020-04-01 00:00:00 |         0.228 |        0.485 |    -0.293 |       -0.429 |     -0.111 |
 | SANTANDER BANK, NATIONAL ASSOCIATION | SAN      | parent | 2020-01-01 00:00:00 |         0.021 |        0.071 |    -0.071 |       -0.424 |     -0.141 |
 | OPORTUN FINANCIAL CORPORATION        | OPRT     | direct | 2019-12-01 00:00:00 |         0.022 |        0.143 |     0.344 |       -0.410 |      0.199 |
-| Tesla, Inc.                          | TSLA     | direct | 2023-12-01 00:00:00 |         0.000 |        0.167 |    -0.082 |       -0.398 |      0.080 |
 
 | company                      | ticker   | link   | month               |   late_past12 |   late_next3 |   car_pre |   car_during |   car_post |
 |:-----------------------------|:---------|:-------|:--------------------|--------------:|-------------:|----------:|-------------:|-----------:|
